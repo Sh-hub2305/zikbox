@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f4f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZikBox">
+<title>ZikBox</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ── Variables ── */
+:root {
+  --bg:       #f7f4f0;
+  --surface:  #eeeae4;
+  --border:   rgba(0,0,0,0.08);
+  --text:     #18160f;
+  --muted:    #7a7060;
+  --hint:     #b0a898;
+  --accent:   #e0420a;
+  --radius:   12px;
+  --bar:      80px;
+  --side:     220px;
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+/* ── Layout ── */
+.layout   { display: flex; height: calc(100vh - var(--bar)); }
+.sidebar  { width: var(--side); flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 16px; }
+.content  { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+/* ── Sidebar ── */
+.logo         { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; padding: 24px 18px 16px; letter-spacing: -0.3px; }
+.logo em      { color: var(--accent); font-style: normal; }
+.nav-group    { padding: 0 10px; margin-bottom: 4px; }
+.nav-label    { font-size: 10px; font-weight: 500; letter-spacing: 0.09em; color: var(--hint); text-transform: uppercase; padding: 10px 8px 4px; }
+.nav-btn      { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border-radius: 8px; border: none; background: none; cursor: pointer; font-size: 13px; color: var(--muted); font-family: 'Inter', sans-serif; text-align: left; transition: background .12s, color .12s; }
+.nav-btn svg  { width: 16px; height: 16px; flex-shrink: 0; }
+.nav-btn:hover        { background: var(--bg); color: var(--text); }
+.nav-btn.active       { background: var(--text); color: var(--bg); }
+.pl-dot       { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Pages ── */
+.page         { display: none; }
+.page.active  { display: block; }
+.page-title   { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.3px; margin-bottom: 4px; }
+.page-sub     { font-size: 12px; color: var(--hint); margin-bottom: 24px; }
+
+/* ── Connect screen ── */
+.connect-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 12px; text-align: center; }
+.connect-wrap h2 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; }
+.connect-wrap p  { font-size: 13px; color: var(--muted); max-width: 280px; line-height: 1.6; }
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--text); color: var(--bg); border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity .15s; }
+.btn-primary:hover { opacity: 0.82; }
+.btn-ghost   { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; background: none; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; transition: background .12s; }
+.btn-ghost:hover { background: var(--surface); color: var(--text); }
+.drive-icon  { font-size: 28px; }
+
+/* ── Track list ── */
+.tracks      { display: flex; flex-direction: column; gap: 1px; }
+.track       { display: grid; grid-template-columns: 28px 40px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; transition: background .1s; }
+.track:hover          { background: var(--surface); }
+.track.active         { background: var(--surface); }
+.track-n              { font-size: 12px; color: var(--hint); text-align: center; }
+.track.active .track-n { color: var(--accent); }
+.thumb        { width: 40px; height: 40px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.track-info   { min-width: 0; }
+.track-name   { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track.active .track-name { color: var(--accent); }
+.track-artist { font-size: 11px; color: var(--hint); margin-top: 1px; }
+.track-dur    { font-size: 12px; color: var(--hint); }
+
+/* ── Playlists ── */
+.pl-grid   { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 10px; }
+.pl-card   { background: var(--surface); border-radius: var(--radius); padding: 14px; cursor: pointer; border: 1px solid transparent; transition: border-color .12s; }
+.pl-card:hover { border-color: var(--border); }
+.pl-card .emoji { font-size: 26px; margin-bottom: 8px; }
+.pl-card .name  { font-weight: 500; font-size: 13px; }
+.pl-card .count { font-size: 11px; color: var(--hint); margin-top: 2px; }
+.pl-new    { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--border); background: none; min-height: 96px; }
+.pl-new:hover { border-color: var(--accent); }
+.pl-new span, .pl-new p { color: var(--hint); font-size: 12px; }
+.pl-new span { font-size: 20px; }
+
+/* ── EQ ── */
+.eq-presets   { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.eq-btn       { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: none; font-size: 12px; color: var(--muted); cursor: pointer; font-family: 'Inter', sans-serif; transition: all .12s; }
+.eq-btn:hover  { border-color: var(--accent); color: var(--accent); }
+.eq-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.eq-box        { background: var(--surface); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); }
+.eq-bands      { display: flex; gap: 12px; justify-content: space-around; align-items: flex-end; }
+.eq-band       { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+.eq-band label { font-size: 10px; color: var(--hint); }
+.eq-val        { font-size: 11px; color: var(--muted); font-weight: 500; width: 26px; text-align: center; }
+input[type=range].vert { writing-mode: vertical-lr; direction: rtl; width: 20px; height: 80px; accent-color: var(--accent); }
+
+/* ── Loading spinner ── */
+.spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Player bar ── */
+.player      { position: fixed; bottom: 0; left: 0; right: 0; height: var(--bar); background: var(--surface); border-top: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 16px; z-index: 100; }
+.p-info      { display: flex; align-items: center; gap: 10px; width: 200px; flex-shrink: 0; min-width: 0; }
+.p-art       { width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--bg); }
+.p-meta      { min-width: 0; }
+.p-title     { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-artist    { font-size: 11px; color: var(--hint); margin-top: 1px; }
+.p-center    { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.controls    { display: flex; align-items: center; gap: 12px; }
+.ctrl        { background: none; border: none; cursor: pointer; color: var(--muted); display: flex; align-items: center; transition: color .12s; padding: 2px; }
+.ctrl:hover  { color: var(--text); }
+.ctrl svg    { width: 17px; height: 17px; }
+.ctrl.play   { width: 36px; height: 36px; background: var(--text); border-radius: 50%; color: var(--bg); justify-content: center; }
+.ctrl.play:hover { background: var(--accent); }
+.ctrl.play svg { width: 15px; height: 15px; }
+.ctrl.on     { color: var(--accent); }
+.progress    { display: flex; align-items: center; gap: 8px; width: 100%; }
+.prog-time   { font-size: 11px; color: var(--hint); width: 30px; font-variant-numeric: tabular-nums; }
+.prog-time:last-child { text-align: right; }
+.prog-bar    { flex: 1; height: 3px; background: var(--border); border-radius: 2px; cursor: pointer; }
+.prog-fill   { height: 100%; background: var(--text); border-radius: 2px; width: 0%; transition: width .1s linear; }
+.p-right     { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.p-right svg { width: 14px; height: 14px; color: var(--hint); }
+.vol         { width: 70px; accent-color: var(--text); }
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  .sidebar { display: none; }
+  .content { padding: 20px 16px; }
+  .p-right { display: none; }
+  .p-info  { width: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">Zik<em>Box</em></div>
+
+    <div class="nav-group">
+      <div class="nav-label">Menu</div>
+      <button class="nav-btn active" onclick="nav('library', this)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        Bibliothèque
+      </button>
+      <button class="nav-btn" onclick="nav('playlists', this)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Playlists
+      </button>
+      <button class="nav-btn" onclick="nav('eq', this)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        Égaliseur
+      </button>
+    </div>
+
+    <div class="nav-group" style="flex:1">
+      <div class="nav-label">Playlists</div>
+      <button class="nav-btn" onclick="nav('playlists',null)"><div class="pl-dot" style="background:#e0420a"></div>Favoris</button>
+      <button class="nav-btn" onclick="nav('playlists',null)"><div class="pl-dot" style="background:#1D9E75"></div>Soirée</button>
+      <button class="nav-btn" onclick="nav('playlists',null)"><div class="pl-dot" style="background:#378ADD"></div>Sport</button>
+      <button class="nav-btn" onclick="nav('playlists',null)"><div class="pl-dot" style="background:#D4537E"></div>Détente</button>
+      <button class="nav-btn" style="color:var(--hint); font-size:12px;" onclick="newPlaylist()">+ Nouvelle playlist</button>
+    </div>
+
+    <div style="padding:12px 18px;border-top:1px solid var(--border);margin-top:auto;">
+      <div id="drive-status" style="font-size:11px;color:var(--hint);">Non connecté</div>
+      <button class="btn-ghost" style="margin-top:6px;width:100%;justify-content:center;font-size:12px;" onclick="nav('library',null)" id="drive-btn">
+        Connecter Drive
+      </button>
+    </div>
+  </nav>
+
+  <!-- Content -->
+  <main class="content">
+
+    <!-- Library -->
+    <div id="page-library" class="page active">
+      <h1 class="page-title">Bibliothèque</h1>
+      <p class="page-sub" id="lib-sub">Connecte ton Google Drive pour accéder à ta musique</p>
+
+      <!-- Connect state -->
+      <div id="connect-view" class="connect-wrap">
+        <div class="drive-icon">🎵</div>
+        <h2>Connecte ton Drive</h2>
+        <p>Tes MP3 sur Google Drive seront accessibles sur tous tes appareils, sans rien réimporter.</p>
+        <button class="btn-primary" onclick="connectDrive()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Connecter Google Drive
+        </button>
+        <button class="btn-ghost" onclick="loadLocal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Importer des MP3 locaux
+        </button>
+        <input type="file" id="local-input" accept="audio/*" multiple style="display:none" onchange="handleLocal(this.files)">
+      </div>
+
+      <!-- Track list -->
+      <div id="track-view" style="display:none">
+        <div id="loading" style="display:flex;align-items:center;gap:10px;color:var(--hint);font-size:13px;margin-bottom:16px;">
+          <div class="spinner"></div> Chargement de ta bibliothèque…
+        </div>
+        <div class="tracks" id="track-list"></div>
+      </div>
+    </div>
+
+    <!-- Playlists -->
+    <div id="page-playlists" class="page">
+      <h1 class="page-title">Playlists</h1>
+      <p class="page-sub">Organise ta musique</p>
+      <div class="pl-grid">
+        <div class="pl-card"><div class="emoji">❤️</div><div class="name">Favoris</div><div class="count">0 titre</div></div>
+        <div class="pl-card"><div class="emoji">🌙</div><div class="name">Soirée</div><div class="count">0 titre</div></div>
+        <div class="pl-card"><div class="emoji">⚡</div><div class="name">Sport</div><div class="count">0 titre</div></div>
+        <div class="pl-card"><div class="emoji">☁️</div><div class="name">Détente</div><div class="count">0 titre</div></div>
+        <div class="pl-card pl-new" onclick="newPlaylist()"><span>+</span><p>Créer</p></div>
+      </div>
+    </div>
+
+    <!-- EQ -->
+    <div id="page-eq" class="page">
+      <h1 class="page-title">Égaliseur</h1>
+      <p class="page-sub">Ajuste le son à ton goût</p>
+      <div class="eq-presets">
+        <button class="eq-btn active" onclick="preset('flat',this)">Normal</button>
+        <button class="eq-btn" onclick="preset('bass',this)">Bass boost</button>
+        <button class="eq-btn" onclick="preset('vocal',this)">Voix</button>
+        <button class="eq-btn" onclick="preset('pop',this)">Pop</button>
+        <button class="eq-btn" onclick="preset('rock',this)">Rock</button>
+        <button class="eq-btn" onclick="preset('electro',this)">Électro</button>
+      </div>
+      <div class="eq-box">
+        <div class="eq-bands" id="eq-bands">
+          <div class="eq-band"><div class="eq-val" id="v0">0</div><input class="vert" type="range" min="-12" max="12" value="0" step="1" oninput="eqMove(0,this)"><label>60Hz</label></div>
+          <div class="eq-band"><div class="eq-val" id="v1">0</div><input class="vert" type="range" min="-12" max="12" value="0" step="1" oninput="eqMove(1,this)"><label>250Hz</label></div>
+          <div class="eq-band"><div class="eq-val" id="v2">0</div><input class="vert" type="range" min="-12" max="12" value="0" step="1" oninput="eqMove(2,this)"><label>1kHz</label></div>
+          <div class="eq-band"><div class="eq-val" id="v3">0</div><input class="vert" type="range" min="-12" max="12" value="0" step="1" oninput="eqMove(3,this)"><label>4kHz</label></div>
+          <div class="eq-band"><div class="eq-val" id="v4">0</div><input class="vert" type="range" min="-12" max="12" value="0" step="1" oninput="eqMove(4,this)"><label>16kHz</label></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Player -->
+<div class="player">
+  <div class="p-info">
+    <div class="p-art" id="p-art">🎵</div>
+    <div class="p-meta">
+      <div class="p-title" id="p-title">Aucun titre</div>
+      <div class="p-artist" id="p-artist">—</div>
+    </div>
+  </div>
+
+  <div class="p-center">
+    <div class="controls">
+      <button class="ctrl" id="btn-shuffle" onclick="toggleShuffle()" title="Aléatoire">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+      </button>
+      <button class="ctrl" onclick="prevTrack()" title="Précédent">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+      </button>
+      <button class="ctrl play" id="btn-play" onclick="togglePlay()" title="Lecture">
+        <svg id="play-icon" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <button class="ctrl" onclick="nextTrack()" title="Suivant">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      </button>
+      <button class="ctrl" id="btn-repeat" onclick="toggleRepeat()" title="Répéter">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+    </div>
+    <div class="progress">
+      <span class="prog-time" id="t-cur">0:00</span>
+      <div class="prog-bar" onclick="seek(event)"><div class="prog-fill" id="prog-fill"></div></div>
+      <span class="prog-time" id="t-dur">0:00</span>
+    </div>
+  </div>
+
+  <div class="p-right">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    <input class="vol" type="range" min="0" max="100" value="80" step="1" oninput="audio.volume=this.value/100" title="Volume">
+  </div>
+</div>
+
+<script>
+// ── Config ── (remplace par ta clé API Google)
+const GDRIVE_API_KEY    = localStorage.getItem('zikbox_apikey') || '';
+const GDRIVE_CLIENT_ID  = localStorage.getItem('zikbox_clientid') || '';
+const FOLDER_NAME       = 'ZikBox';
+
+// ── State ──
+const audio  = new Audio();
+let tracks   = [];
+let idx      = -1;
+let playing  = false;
+let shuffle  = false;
+let repeat   = false;
+let audioCtx, filters = [];
+let driveConnected = false;
+let tokenClient;
+
+const COLORS  = ['#fde8dc','#dceeff','#dcf5ec','#f0dcf5','#fdf5dc','#ddf5f0'];
+const EMOJIS  = ['🎵','🎸','🎹','🎺','🎷','🥁','🎻','🎤'];
+const PRESETS = {
+  flat:   [0,0,0,0,0],
+  bass:   [8,5,0,-1,0],
+  vocal:  [-2,0,4,3,0],
+  pop:    [3,2,0,2,3],
+  rock:   [5,3,-1,3,4],
+  electro:[6,4,0,2,5],
+};
+
+// ── Navigation ──
+function nav(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (btn) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+}
+
+// ── Google Drive ──
+function connectDrive() {
+  const key = localStorage.getItem('zikbox_apikey');
+  const cid = localStorage.getItem('zikbox_clientid');
+  if (!key || !cid) {
+    const k = prompt('Colle ta clé API Google (API Key) :');
+    if (!k) return;
+    const c = prompt('Colle ton Client ID Google :');
+    if (!c) return;
+    localStorage.setItem('zikbox_apikey', k);
+    localStorage.setItem('zikbox_clientid', c);
+    location.reload();
+    return;
+  }
+  loadGoogleLibs();
+}
+
+function loadGoogleLibs() {
+  if (!document.getElementById('gsi-script')) {
+    const s1 = document.createElement('script');
+    s1.id = 'gsi-script';
+    s1.src = 'https://accounts.google.com/gsi/client';
+    s1.onload = () => {
+      const s2 = document.createElement('script');
+      s2.src = 'https://apis.google.com/js/api.js';
+      s2.onload = initGAPI;
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s1);
+  }
+}
+
+function initGAPI() {
+  gapi.load('client', async () => {
+    await gapi.client.init({ apiKey: localStorage.getItem('zikbox_apikey'), discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'] });
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: localStorage.getItem('zikbox_clientid'),
+      scope: 'https://www.googleapis.com/auth/drive.readonly',
+      callback: onToken,
+    });
+    tokenClient.requestAccessToken({ prompt: 'consent' });
+  });
+}
+
+async function onToken(resp) {
+  if (resp.error) return;
+  driveConnected = true;
+  document.getElementById('drive-status').textContent = '✓ Drive connecté';
+  document.getElementById('drive-btn').textContent = 'Déconnecter';
+  showTrackView();
+  await loadDriveTracks();
+}
+
+async function loadDriveTracks() {
+  document.getElementById('loading').style.display = 'flex';
+  try {
+    // Cherche le dossier ZikBox
+    let folderId = 'root';
+    const folderRes = await gapi.client.drive.files.list({
+      q: `name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+      fields: 'files(id,name)',
+    });
+    if (folderRes.result.files.length) folderId = folderRes.result.files[0].id;
+
+    // Récupère les MP3
+    const filesRes = await gapi.client.drive.files.list({
+      q: `'${folderId}' in parents and (mimeType='audio/mpeg' or mimeType='audio/mp3' or mimeType contains 'audio/') and trashed=false`,
+      fields: 'files(id,name,size)',
+      orderBy: 'name',
+      pageSize: 500,
+    });
+
+    tracks = filesRes.result.files.map((f, i) => {
+      const raw   = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+      const parts = raw.split(' - ');
+      return {
+        id:     f.id,
+        title:  parts.length > 1 ? parts.slice(1).join(' - ').trim() : raw,
+        artist: parts.length > 1 ? parts[0].trim() : 'Artiste inconnu',
+        size:   f.size,
+        color:  COLORS[i % COLORS.length],
+        emoji:  EMOJIS[i % EMOJIS.length],
+        url:    null,
+      };
+    });
+
+    document.getElementById('lib-sub').textContent = tracks.length + ' titre' + (tracks.length > 1 ? 's' : '') + ' · Google Drive';
+    renderTracks();
+  } catch(e) {
+    console.error(e);
+    document.getElementById('loading').innerHTML = '<span style="color:var(--accent)">Erreur de chargement. Vérifie ta clé API.</span>';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+async function getTrackUrl(track) {
+  if (track.url) return track.url;
+  // URL de streaming direct via Drive
+  track.url = `https://www.googleapis.com/drive/v3/files/${track.id}?alt=media&key=${localStorage.getItem('zikbox_apikey')}`;
+  return track.url;
+}
+
+// ── Local fallback ──
+function loadLocal() { document.getElementById('local-input').click(); }
+
+function handleLocal(files) {
+  const arr = Array.from(files).filter(f => f.type.startsWith('audio'));
+  tracks = arr.map((f, i) => {
+    const raw   = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+    const parts = raw.split(' - ');
+    return {
+      title:  parts.length > 1 ? parts.slice(1).join(' - ').trim() : raw,
+      artist: parts.length > 1 ? parts[0].trim() : 'Artiste inconnu',
+      url:    URL.createObjectURL(f),
+      color:  COLORS[i % COLORS.length],
+      emoji:  EMOJIS[i % EMOJIS.length],
+    };
+  });
+  document.getElementById('lib-sub').textContent = tracks.length + ' titre' + (tracks.length > 1 ? 's' : '') + ' · local';
+  showTrackView();
+  renderTracks();
+  if (tracks.length) play(0);
+}
+
+function showTrackView() {
+  document.getElementById('connect-view').style.display = 'none';
+  document.getElementById('track-view').style.display = 'block';
+}
+
+// ── Render ──
+function renderTracks() {
+  document.getElementById('track-list').innerHTML = tracks.map((t, i) => `
+    <div class="track${i === idx ? ' active' : ''}" id="tr${i}" onclick="play(${i})">
+      <div class="track-n">${i === idx ? '▶' : i + 1}</div>
+      <div class="thumb" style="background:${t.color}">${t.emoji}</div>
+      <div class="track-info">
+        <div class="track-name">${esc(t.title)}</div>
+        <div class="track-artist">${esc(t.artist)}</div>
+      </div>
+      <div class="track-dur">—</div>
+    </div>`).join('');
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ── Playback ──
+async function play(i) {
+  if (!tracks.length) return;
+  idx = i;
+  const t = tracks[i];
+  initEQ();
+  if (audioCtx?.state === 'suspended') audioCtx.resume();
+
+  const url = t.url || await getTrackUrl(t);
+  audio.src = url;
+
+  // Auth header for Drive
+  if (driveConnected && gapi.client.getToken()) {
+    // Drive streaming avec token OAuth
+    const token = gapi.client.getToken().access_token;
+    const blob = await fetch(`https://www.googleapis.com/drive/v3/files/${t.id}?alt=media`, {
+      headers: { Authorization: 'Bearer ' + token }
+    }).then(r => r.blob());
+    audio.src = URL.createObjectURL(blob);
+  }
+
+  audio.play().then(() => { playing = true; updatePlayBtn(); }).catch(() => {});
+  document.getElementById('p-title').textContent  = t.title;
+  document.getElementById('p-artist').textContent = t.artist;
+  document.getElementById('p-art').textContent    = t.emoji;
+  document.getElementById('p-art').style.background = t.color;
+  renderTracks();
+}
+
+function togglePlay() {
+  if (!tracks.length) return;
+  if (idx < 0) { play(0); return; }
+  initEQ();
+  if (audioCtx?.state === 'suspended') audioCtx.resume();
+  if (playing) { audio.pause(); playing = false; }
+  else         { audio.play();  playing = true;  }
+  updatePlayBtn();
+}
+
+function prevTrack() { if (tracks.length) play((idx - 1 + tracks.length) % tracks.length); }
+function nextTrack() {
+  if (!tracks.length) return;
+  play(shuffle ? Math.floor(Math.random() * tracks.length) : (idx + 1) % tracks.length);
+}
+
+function toggleShuffle() { shuffle = !shuffle; document.getElementById('btn-shuffle').classList.toggle('on', shuffle); }
+function toggleRepeat()  { repeat = !repeat; audio.loop = repeat; document.getElementById('btn-repeat').classList.toggle('on', repeat); }
+
+function updatePlayBtn() {
+  document.getElementById('play-icon').innerHTML = playing
+    ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+    : '<polygon points="5 3 19 12 5 21 5 3"/>';
+}
+
+function seek(e) {
+  if (!audio.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+}
+
+function fmt(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  const p = (audio.currentTime / audio.duration) * 100;
+  document.getElementById('prog-fill').style.width = Math.round(p) + '%';
+  document.getElementById('t-cur').textContent = fmt(audio.currentTime);
+  document.getElementById('t-dur').textContent = fmt(audio.duration);
+});
+audio.addEventListener('ended', () => { if (!repeat) nextTrack(); });
+
+// ── EQ ──
+function initEQ() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtx.createMediaElementSource(audio);
+  const freqs = [60, 250, 1000, 4000, 16000];
+  let prev = src;
+  filters = freqs.map((f, i) => {
+    const node = audioCtx.createBiquadFilter();
+    node.type = i === 0 ? 'lowshelf' : i === 4 ? 'highshelf' : 'peaking';
+    node.frequency.value = f;
+    node.gain.value = 0;
+    prev.connect(node);
+    prev = node;
+    return node;
+  });
+  prev.connect(audioCtx.destination);
+}
+
+function eqMove(i, el) {
+  const v = parseInt(el.value);
+  document.getElementById('v' + i).textContent = (v > 0 ? '+' : '') + v;
+  if (filters[i]) filters[i].gain.value = v;
+}
+
+function preset(name, btn) {
+  document.querySelectorAll('.eq-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  PRESETS[name].forEach((v, i) => {
+    document.querySelectorAll('#eq-bands input')[i].value = v;
+    document.getElementById('v' + i).textContent = (v > 0 ? '+' : '') + v;
+    if (filters[i]) filters[i].gain.value = v;
+  });
+}
+
+// ── Misc ──
+function newPlaylist() {
+  const name = prompt('Nom de la playlist :');
+  if (name) alert('Playlist "' + name + '" créée !');
+}
+
+// Auto-reconnect si clés déjà enregistrées
+if (localStorage.getItem('zikbox_apikey') && localStorage.getItem('zikbox_clientid')) {
+  loadGoogleLibs();
+}
+
+// PWA service worker
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
